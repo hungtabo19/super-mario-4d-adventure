@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Super Mario 4D Adventure - Next-Gen HTML5 Edition</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ff2a2a;
+            --primary-dark: #b81410;
+            --accent: #ffd700;
+            --neon-blue: #00f0ff;
+            --neon-green: #39ff14;
+            --dark-bg: #0b0c10;
+            --panel-bg: rgba(15, 23, 42, 0.94);
+            --font-main: 'Fredoka', sans-serif;
+            --font-pixel: 'Press Start 2P', cursive;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030305;
+            font-family: var(--font-main);
+            color: #ffffff;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #111827 0%, #030712 100%);
+            overflow: hidden;
+        }
+
+        canvas#gameCanvas {
+            box-shadow: 0 0 50px rgba(0, 240, 255, 0.3), 0 0 100px rgba(0, 0, 0, 0.9);
+            border-radius: 12px;
+            display: block;
+        }
+
+        /* Ambient Glow & Ray overlay */
+        .ambient-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.08), transparent 70%);
+            z-index: 5;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 7, 15, 0.88);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 1;
+            transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .overlay.hidden {
+            display: none !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            background: var(--panel-bg);
+            border: 3px solid var(--accent);
+            border-radius: 24px;
+            padding: 28px 36px;
+            width: 90%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(255, 215, 0, 0.25), inset 0 0 15px rgba(255, 215, 0, 0.15);
+            text-align: center;
+            animation: popIn4D 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        @keyframes popIn4D {
+            from { transform: scale(0.75) translateZ(-100px) rotateX(10deg); opacity: 0; }
+            to { transform: scale(1) translateZ(0) rotateX(0deg); opacity: 1; }
+        }
+
+        .title-logo {
+            font-family: var(--font-pixel);
+            font-size: 2.2rem;
+            color: var(--accent);
+            text-shadow: 4px 4px 0 #ff2a2a, -3px -3px 0 #000, 0 0 20px rgba(255, 215, 0, 0.6);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            animation: glowPulse 2s infinite alternate;
+        }
+
+        @keyframes glowPulse {
+            from { text-shadow: 4px 4px 0 #ff2a2a, -3px -3px 0 #000, 0 0 15px rgba(255, 215, 0, 0.4); }
+            to { text-shadow: 4px 4px 0 #ff2a2a, -3px -3px 0 #000, 0 0 35px rgba(255, 215, 0, 0.9), 0 0 50px rgba(0, 240, 255, 0.5); }
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-bottom: 24px;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+        /* Buttons with 3D Glossy effect */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #ffd700 0%, #e6a100 100%);
+            color: #2a1500;
+            border: none;
+            border-bottom: 5px solid #a67400;
+            border-radius: 16px;
+            padding: 15px 22px;
+            font-family: var(--font-main);
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transform: skewX(-20deg);
+            transition: 0.5s;
+        }
+
+        .btn:hover::after {
+            left: 140%;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            filter: brightness(1.15);
+            box-shadow: 0 12px 25px rgba(255, 215, 0, 0.45);
+        }
+
+        .btn:active {
+            transform: translateY(3px) scale(0.98);
+            border-bottom-width: 2px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .btn-red {
+            background: linear-gradient(180deg, #ff2a2a 0%, #c41212 100%);
+            border-color: #7a0c0a;
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(255, 42, 42, 0.35);
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, #39ff14 0%, #22b807 100%);
+            border-color: #126303;
+            color: #042401;
+            box-shadow: 0 8px 20px rgba(57, 255, 20, 0.35);
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #00f0ff 0%, #0099db 100%);
+            border-color: #005f88;
+            color: #002536;
+            box-shadow: 0 8px 20px rgba(0, 240, 255, 0.35);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        /* Form Controls & Customizer */
+        .form-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 2px solid #334155;
+            background: #0f172a;
+            color: #fff;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .character-preview-box {
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+            border: 3px solid var(--accent);
+            border-radius: 20px;
+            padding: 16px;
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 15px rgba(255, 215, 0, 0.2);
+        }
+
+        canvas#charPreviewCanvas {
+            width: 140px;
+            height: 150px;
+            background: transparent;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .opt-btn {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .opt-btn.active {
+            border-color: var(--accent);
+            background: rgba(255, 215, 0, 0.2);
+            color: var(--accent);
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        /* HUD Overlay */
+        #hud-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 50;
+            font-family: var(--font-pixel);
+            font-size: 0.85rem;
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        .hud-stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            padding: 8px 16px;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .hud-stat i {
+            color: var(--accent);
+            filter: drop-shadow(0 0 5px var(--accent));
+        }
+
+        #pause-btn {
+            pointer-events: auto;
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid #fff;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        #pause-btn:hover {
+            transform: scale(1.15);
+            background: var(--accent);
+            color: #000;
+        }
+
+        /* Surprise Event Alert Banner 4D */
+        #surprise-alert {
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-60px) scale(0.8);
+            background: linear-gradient(90deg, #ff2a2a, #ffd700, #00f0ff);
+            color: #000;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-family: var(--font-pixel);
+            font-size: 0.95rem;
+            box-shadow: 0 0 30px rgba(255, 42, 42, 0.9), 0 0 60px rgba(0, 240, 255, 0.6);
+            pointer-events: none;
+            z-index: 60;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: bold;
+        }
+
+        #surprise-alert.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0) scale(1);
+        }
+
+        /* Mobile Touch Controls */
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            padding: 0 24px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .dpad, .action-buttons {
+            pointer-events: auto;
+            display: flex;
+            gap: 14px;
+        }
+
+        .touch-btn {
+            width: 65px;
+            height: 65px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.6rem;
+            user-select: none;
+            touch-action: none;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .touch-btn:active, .touch-btn.pressed {
+            background: rgba(255, 215, 0, 0.7);
+            color: #000;
+            transform: scale(0.9);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.8);
+        }
+
+        /* Level Grid */
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .level-card {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid #334155;
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: left;
+            position: relative;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+        }
+
+        .level-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 10px 25px rgba(255, 215, 0, 0.3);
+        }
+
+        .level-card.locked {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(0.9);
+        }
+
+        .level-card .lvl-num {
+            font-family: var(--font-pixel);
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        .level-card .lvl-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .level-card .lvl-desc {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Tutorial Bubble Overlay */
+        #tutorial-overlay {
+            position: absolute;
+            bottom: 95px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid var(--accent);
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            color: #fff;
+            pointer-events: none;
+            z-index: 55;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        @media (max-width: 768px) {
+            #mobile-controls {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="ambient-glow"></div>
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud-container" style="display: none;">
+        <div class="hud-stat"><i class="fa-solid fa-coins"></i> <span id="hud-coins">00</span></div>
+        <div class="hud-stat"><i class="fa-solid fa-star"></i> <span id="hud-score">000000</span></div>
+        <div class="hud-stat"><i class="fa-solid fa-heart"></i> <span id="hud-lives">x3</span></div>
+        <div class="hud-stat"><i class="fa-solid fa-clock"></i> <span id="hud-time">300</span></div>
+        <div id="pause-btn"><i class="fa-solid fa-pause"></i></div>
+    </div>
+
+    <!-- Surprise Alert Banner -->
+    <div id="surprise-alert">⚡ SURPRISE: GRAVITY REVERSE! ⚡</div>
+
+    <!-- Tutorial Tooltip Banner -->
+    <div id="tutorial-overlay" style="display: none;">
+        <span id="tut-text">💡 Press [A/D] or [←/→] to Move, [SPACE] or [W] to Jump!</span>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls">
+        <div class="dpad">
+            <div class="touch-btn" id="btn-left"><i class="fa-solid fa-arrow-left"></i></div>
+            <div class="touch-btn" id="btn-right"><i class="fa-solid fa-arrow-right"></i></div>
+        </div>
+        <div class="action-buttons">
+            <div class="touch-btn" id="btn-run" style="background: rgba(255, 42, 42, 0.4);"><i class="fa-solid fa-bolt"></i></div>
+            <div class="touch-btn" id="btn-jump" style="background: rgba(255, 215, 0, 0.4);"><i class="fa-solid fa-arrow-up"></i></div>
+        </div>
+    </div>
+
+    <!-- MAIN MENU OVERLAY -->
+    <div id="menu-overlay" class="overlay">
+        <div class="modal-card">
+            <div class="title-logo">SUPER MARIO 4D</div>
+            <div class="subtitle" data-i18n="tagline">NEXT-GEN 4D GRAPHICS EDITION</div>
+
+            <div class="btn-group">
+                <button class="btn btn-red" id="btn-play-main"><i class="fa-solid fa-play"></i> <span data-i18n="play">PLAY GAME</span></button>
+                <button class="btn btn-green" id="btn-levels-main"><i class="fa-solid fa-map"></i> <span data-i18n="levels">SELECT LEVEL</span></button>
+                <button class="btn btn-blue" id="btn-profile-main"><i class="fa-solid fa-user-gear"></i> <span data-i18n="character">CHARACTER & PROFILE</span></button>
+                <button class="btn btn-secondary" id="btn-settings-main"><i class="fa-solid fa-gear"></i> <span data-i18n="settings">SETTINGS</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL SELECT OVERLAY -->
+    <div id="levels-overlay" class="overlay hidden">
+        <div class="modal-card">
+            <h2 class="title-logo" style="font-size: 1.5rem;" data-i18n="select_level">SELECT LEVEL</h2>
+            <div class="level-grid" id="level-grid-container"></div>
+            <button class="btn btn-secondary" id="btn-back-levels"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">BACK</span></button>
+        </div>
+    </div>
+
+    <!-- PROFILE / CHARACTER CUSTOMIZER OVERLAY -->
+    <div id="profile-overlay" class="overlay hidden">
+        <div class="modal-card">
+            <h2 class="title-logo" style="font-size: 1.4rem;" data-i18n="customizer_title">CHARACTER PROFILE</h2>
+
+            <div class="character-preview-box">
+                <canvas id="charPreviewCanvas" width="140" height="150"></canvas>
+                <div style="font-size: 0.85rem; color: #a0aec0; margin-top: 6px;" data-i18n="live_preview">LIVE 4D PREVIEW</div>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="player_name">PLAYER NAME</label>
+                <input type="text" id="input-player-name" class="form-input" value="Mario" maxlength="12">
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="gender">GENDER IDENTIFICATION</label>
+                <select id="select-gender" class="form-select">
+                    <option value="male" data-i18n="gender_male">Male (He/Him)</option>
+                    <option value="female" data-i18n="gender_female">Female (She/Her)</option>
+                    <option value="nonbinary" data-i18n="gender_nonbinary">Non-Binary (They/Them)</option>
+                    <option value="none" data-i18n="gender_none">Prefer Not to Say</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="hat_style">HAT / HEADWEAR</label>
+                <div class="options-grid" id="opt-hats">
+                    <button class="opt-btn active" data-value="mario">Cap (M)</button>
+                    <button class="opt-btn" data-value="luigi">Cap (L)</button>
+                    <button class="opt-btn" data-value="crown">4D Crown</button>
+                    <button class="opt-btn" data-value="hair">Cool Hair</button>
+                    <button class="opt-btn" data-value="headband">Ninja Band</button>
+                    <button class="opt-btn" data-value="helmet">Hero Helmet</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="outfit_color">OUTFIT COLOR</label>
+                <div class="options-grid" id="opt-outfits">
+                    <button class="opt-btn active" data-value="#ff2a2a">Classic Red</button>
+                    <button class="opt-btn" data-value="#39ff14">Luigi Green</button>
+                    <button class="opt-btn" data-value="#ff69b4">Princess Pink</button>
+                    <button class="opt-btn" data-value="#00f0ff">Cyber Blue</button>
+                    <button class="opt-btn" data-value="#ffd700">Golden Star</button>
+                    <button class="opt-btn" data-value="#8b5cf6">Shadow Purple</button>
+                </div>
+            </div>
+
+            <button class="btn btn-green" id="btn-save-profile"><i class="fa-solid fa-check"></i> <span data-i18n="save">SAVE & CLOSE</span></button>
+        </div>
+    </div>
+
+    <!-- SETTINGS OVERLAY -->
+    <div id="settings-overlay" class="overlay hidden">
+        <div class="modal-card">
+            <h2 class="title-logo" style="font-size: 1.5rem;" data-i18n="settings">SETTINGS</h2>
+
+            <div class="form-group">
+                <label data-i18n="language">LANGUAGE (언어)</label>
+                <select id="select-language" class="form-select">
+                    <option value="en">English (US)</option>
+                    <option value="ko">한국어 (Korean)</option>
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="es">Español</option>
+                    <option value="pt">Português (Brasil)</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 14px; border-radius: 12px;">
+                <span data-i18n="bgm_music">BACKGROUND MUSIC</span>
+                <input type="checkbox" id="chk-bgm" checked style="width: 22px; height: 22px; cursor: pointer;">
+            </div>
+
+            <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 14px; border-radius: 12px;">
+                <span data-i18n="sfx_sound">SOUND EFFECTS (SFX)</span>
+                <input type="checkbox" id="chk-sfx" checked style="width: 22px; height: 22px; cursor: pointer;">
+            </div>
+
+            <button class="btn btn-secondary" id="btn-back-settings"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">BACK</span></button>
+        </div>
+    </div>
+
+    <!-- PAUSE MENU OVERLAY -->
+    <div id="pause-overlay" class="overlay hidden">
+        <div class="modal-card">
+            <h2 class="title-logo" style="font-size: 1.6rem;" data-i18n="game_paused">GAME PAUSED</h2>
+            <div class="btn-group">
+                <button class="btn btn-green" id="btn-resume"><i class="fa-solid fa-play"></i> <span data-i18n="resume">RESUME</span></button>
+                <button class="btn btn-red" id="btn-restart"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="restart">RESTART</span></button>
+                <button class="btn btn-blue" id="btn-settings-pause"><i class="fa-solid fa-gear"></i> <span data-i18n="settings">SETTINGS</span></button>
+                <button class="btn btn-secondary" id="btn-quit-main"><i class="fa-solid fa-house"></i> <span data-i18n="main_menu">MAIN MENU</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER / VICTORY OVERLAY -->
+    <div id="result-overlay" class="overlay hidden">
+        <div class="modal-card">
+            <h2 class="title-logo" id="result-title" style="font-size: 1.8rem; color: #ff2a2a;">GAME OVER</h2>
+            <p id="result-message" class="subtitle">You ran out of lives!</p>
+            
+            <div style="background: rgba(15, 23, 42, 0.8); padding: 18px; border-radius: 16px; margin-bottom: 20px; font-family: var(--font-pixel); font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.1);">
+                <div><span data-i18n="score">SCORE</span>: <span id="res-score" style="color: var(--accent);">000000</span></div>
+                <div style="margin-top: 8px;"><span data-i18n="coins">COINS</span>: <span id="res-coins" style="color: #39ff14;">0</span></div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-green" id="btn-retry-one-touch"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="play_again">PLAY AGAIN (1-TOUCH)</span></button>
+                <button class="btn btn-secondary" id="btn-result-menu"><i class="fa-solid fa-house"></i> <span data-i18n="main_menu">MAIN MENU</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. I18N LOCALIZATION DICTIONARY (FULLY ENHANCED WITH KOREAN SUPPORT)
+   ========================================================================== */
+const I18N = {
+    en: {
+        tagline: "NEXT-GEN 4D GRAPHICS EDITION",
+        play: "PLAY GAME",
+        levels: "SELECT LEVEL",
+        character: "CHARACTER & PROFILE",
+        settings: "SETTINGS",
+        select_level: "SELECT LEVEL",
+        back: "BACK",
+        customizer_title: "CHARACTER PROFILE",
+        live_preview: "LIVE 4D PREVIEW",
+        player_name: "PLAYER NAME",
+        gender: "GENDER IDENTIFICATION",
+        gender_male: "Male (He/Him)",
+        gender_female: "Female (She/Her)",
+        gender_nonbinary: "Non-Binary (They/Them)",
+        gender_none: "Prefer Not to Say",
+        hat_style: "HAT / HEADWEAR",
+        outfit_color: "OUTFIT COLOR",
+        save: "SAVE & CLOSE",
+        language: "LANGUAGE",
+        bgm_music: "BACKGROUND MUSIC",
+        sfx_sound: "SOUND EFFECTS (SFX)",
+        game_paused: "GAME PAUSED",
+        resume: "RESUME",
+        restart: "RESTART",
+        main_menu: "MAIN MENU",
+        play_again: "PLAY AGAIN (1-TOUCH)",
+        score: "SCORE",
+        coins: "COINS",
+        game_over: "GAME OVER",
+        victory: "STAGE CLEAR!",
+        tut_msg: "💡 Press [A/D] or [←/→] to Move, [SPACE] or [W] to Jump!",
+        surprise_fake: "⚡ TRAP: FAKE QUESTION BLOCK! ⚡",
+        surprise_rock: "⚡ SURPRISE: FALLING ROCKS! ⚡",
+        surprise_gravity: "⚡ SURPRISE: GRAVITY REVERSE! ⚡",
+        surprise_lava: "⚡ SURPRISE: RISING LAVA! ⚡",
+        surprise_monster: "⚡ SURPRISE: COIN MONSTER TRANSFORM! ⚡"
+    },
+    ko: {
+        tagline: "차세대 4D 입체 그래픽 에디션",
+        play: "게임 시작",
+        levels: "스테이지 선택",
+        character: "캐릭터 & 프로필 커스텀",
+        settings: "게임 설정",
+        select_level: "스테이지 선택",
+        back: "뒤로가기",
+        customizer_title: "캐릭터 프로필 커스텀",
+        live_preview: "실시간 4D 입체 미리보기",
+        player_name: "플레이어 이름",
+        gender: "성별 선택",
+        gender_male: "남성 (He/Him)",
+        gender_female: "여성 (She/Her)",
+        gender_nonbinary: "논바이내리 (They/Them)",
+        gender_none: "밝히지 않음",
+        hat_style: "모자 / 헤어 스타일",
+        outfit_color: "의상 색상 선택",
+        save: "저장 및 완료",
+        language: "언어 설정 (Language)",
+        bgm_music: "배경음악 (BGM)",
+        sfx_sound: "효과음 (SFX)",
+        game_paused: "게임 일시 정지",
+        resume: "이어서 하기",
+        restart: "다시 시작",
+        main_menu: "메인 메뉴로",
+        play_again: "한 번 더 플레이 (1-Touch)",
+        score: "최종 점수",
+        coins: "획득 코인",
+        game_over: "게임 오버",
+        victory: "스테이지 클리어!",
+        tut_msg: "💡 [A/D] 또는 [←/→] 이동, [스페이스바] 또는 [W] 점프!",
+        surprise_fake: "⚡ 돌발 함정: 가짜 ? 블록 기습! ⚡",
+        surprise_rock: "⚡ 돌발 위기: 하늘에서 바위가 낙하합니다! ⚡",
+        surprise_gravity: "⚡ 돌발 위기: 무중력 & 중력 역전 발생! ⚡",
+        surprise_lava: "⚡ 위험 경고: 용암 수위가 급상승합니다! ⚡",
+        surprise_monster: "⚡ 돌발 사건: 코인이 몬스터로 변신! ⚡"
+    },
+    vi: {
+        tagline: "PHIÊN BẢN ĐỒ HỌA 4D ĐỈNH CAO",
+        play: "CHƠI NGAY",
+        levels: "CHỌN MÀN CHƠI",
+        character: "NHÂN VẬT & HỒ SƠ",
+        settings: "CÀI ĐẶT",
+        select_level: "CHỌN MÀN CHƠI",
+        back: "QUAY LẠI",
+        customizer_title: "HỒ SƠ NHÂN VẬT",
+        live_preview: "XEM TRƯỚC 4D TRỰC QUAN",
+        player_name: "TÊN NGƯỜI CHƠI",
+        gender: "GIỚI TÍNH",
+        gender_male: "Nam",
+        gender_female: "Nữ",
+        gender_nonbinary: "Phi nhị nguyên",
+        gender_none: "Không nêu",
+        hat_style: "MŨ / TRANG SỨC ĐẦU",
+        outfit_color: "MÀU TRANG PHỤC",
+        save: "LƯU & ĐÓNG",
+        language: "NGÔN NGỮ",
+        bgm_music: "NHẠC NỀN (BGM)",
+        sfx_sound: "HIỆU ỨNG ÂM THANH (SFX)",
+        game_paused: "TẠM DỪNG GAME",
+        resume: "TIẾP TỤC",
+        restart: "CHƠI LẠI",
+        main_menu: "TRANG CHỦ",
+        play_again: "CHƠI LẠI NGAY (1 CHẠM)",
+        score: "ĐIỂM SỐ",
+        coins: "XU TÍCH LŨY",
+        game_over: "THUA CUỘC",
+        victory: "CHIẾN THẮNG MÀN CHƠI!",
+        tut_msg: "💡 Bấm [A/D] hoặc [←/→] để Di chuyển, [SPACE] hoặc [W] để Nhảy!",
+        surprise_fake: "⚡ BẪY: KHỐI ? GIẢ! ⚡",
+        surprise_rock: "⚡ THỬ THÁCH: ĐÁ RƠI TỪ TRỜI! ⚡",
+        surprise_gravity: "⚡ THỬ THÁCH: ĐẢO NGƯỢC TRỌNG LỰC! ⚡",
+        surprise_lava: "⚡ CẢNH BÁO: DUNG NHAM DÂNG CAO! ⚡",
+        surprise_monster: "⚡ BẤT NGỜ: COIN BIẾN THÀNH QUÁI VẬT! ⚡"
+    },
+    es: {
+        tagline: "EDICIÓN GRÁFICOS 4D DE ÚLTIMA GENERACIÓN",
+        play: "JUGAR",
+        levels: "NIVELES",
+        character: "PERSONAJE Y PERFIL",
+        settings: "AJUSTES",
+        select_level: "SELECCIONAR NIVEL",
+        back: "VOLVER",
+        customizer_title: "PERFIL DE PERSONAJE",
+        live_preview: "VISTA PREVIA 4D",
+        player_name: "NOMBRE DE JUGADOR",
+        gender: "GÉNERO",
+        gender_male: "Masculino",
+        gender_female: "Femenino",
+        gender_nonbinary: "No binario",
+        gender_none: "No especificar",
+        hat_style: "SOMBRERO / CABELLO",
+        outfit_color: "COLOR DE TRAJE",
+        save: "GUARDAR Y CERRAR",
+        language: "IDIOMA",
+        bgm_music: "MÚSICA DE FONDO",
+        sfx_sound: "EFECTOS DE SONIDO",
+        game_paused: "JUEGO EN PAUSA",
+        resume: "REANUDAR",
+        restart: "REINICIAR",
+        main_menu: "MENÚ PRINCIPAL",
+        play_again: "JUGAR DE NUEVO (1 TOQUE)",
+        score: "PUNTUACIÓN",
+        coins: "MONEDAS",
+        game_over: "FIN DEL JUEGO",
+        victory: "¡NIVEL COMPLETADO!",
+        tut_msg: "💡 Presiona [A/D] o [←/→] para Moverte, [ESPACIO] o [W] para Saltar!",
+        surprise_fake: "⚡ ¡TRAMPA: BLOQUE ? FALSO! ⚡",
+        surprise_rock: "⚡ ¡SORPRESA: ROCAS CAYENDO! ⚡",
+        surprise_gravity: "⚡ ¡SORPRESA: GRAVEDAD INVERTIDA! ⚡",
+        surprise_lava: "⚡ ¡ALERTA: LAVA EN AUMENTO! ⚡",
+        surprise_monster: "⚡ ¡SORPRESA: MONEDA TRANSFORMADA! ⚡"
+    },
+    pt: {
+        tagline: "EDIÇÃO GRÁFICOS 4D DE ÚLTIMA GERAÇÃO",
+        play: "JOGAR",
+        levels: "NÍVEIS",
+        character: "PERSONAGEM E PERFIL",
+        settings: "CONFIGURAÇÕES",
+        select_level: "SELECIONAR NÍVEL",
+        back: "VOLTAR",
+        customizer_title: "PERFIL DO PERSONAGEM",
+        live_preview: "PRÉ-VISUALIZAÇÃO 4D",
+        player_name: "NOME DO JOGADOR",
+        gender: "GÊNERO",
+        gender_male: "Masculino",
+        gender_female: "Feminino",
+        gender_nonbinary: "Não-binário",
+        gender_none: "Não declarar",
+        hat_style: "CHAPÉU / CABELO",
+        outfit_color: "COR DA ROUPA",
+        save: "SALVAR E FECHAR",
+        language: "IDIOMA",
+        bgm_music: "MÚSICA DE FUNDO",
+        sfx_sound: "EFEITOS SONOROS",
+        game_paused: "JOGO PAUSADO",
+        resume: "CONTINUAR",
+        restart: "REINICIAR",
+        main_menu: "MENU PRINCIPAL",
+        play_again: "JOGAR NOVAMENTE (1 TOQUE)",
+        score: "PONTUAÇÃO",
+        coins: "MOEDAS",
+        game_over: "FIM DE JOGO",
+        victory: "FALHA CONCLUÍDA!",
+        tut_msg: "💡 Pressione [A/D] ou [←/→] para Mover, [ESPAÇO] para Pular!",
+        surprise_fake: "⚡ ARMADILHA: BLOCO ? FALSO! ⚡",
+        surprise_rock: "⚡ SURPRESA: ROCHAS CAINDO! ⚡",
+        surprise_gravity: "⚡ SURPRESA: GRAVIDADE INVERTIDA! ⚡",
+        surprise_lava: "⚡ ALERTA: LAVA SUBINDO! ⚡",
+        surprise_monster: "⚡ SURPRESA: MOEDA VIROU MONSTRO! ⚡"
+    }
+};
+
+/* ==========================================================================
+   2. GAME CONFIG & PERSISTENCE
+   ========================================================================== */
+const DEFAULT_PROFILE = {
+    name: "Mario",
+    gender: "male",
+    hat: "mario",
+    outfit: "#ff2a2a",
+    language: "en",
+    bgm: true,
+    sfx: true,
+    unlockedLevel: 4,
+    highScore: 0
+};
+
+let userConfig = JSON.parse(localStorage.getItem("mario_user_profile_4d")) || DEFAULT_PROFILE;
+
+function saveUserConfig() {
+    localStorage.setItem("mario_user_profile_4d", JSON.stringify(userConfig));
+}
+
+function updateI18N() {
+    const lang = userConfig.language || 'en';
+    const dict = I18N[lang] || I18N.en;
+    
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) {
+            el.innerText = dict[key];
+        }
+    });
+
+    const langSelect = document.getElementById('select-language');
+    if (langSelect) langSelect.value = lang;
+}
+
+/* ==========================================================================
+   3. SYNTHESIZER SOUND ENGINE
+   ========================================================================== */
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+    }
+
+    playJump() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(650, this.ctx.currentTime + 0.16);
+        
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.16);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.16);
+    }
+
+    playCoin() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(987.77, now);
+        osc.frequency.setValueAtTime(1318.51, now + 0.08);
+        
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        
+        osc.start(now);
+        osc.stop(now + 0.3);
+    }
+
+    playStomp() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.14);
+        
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        
+        osc.start(now);
+        osc.stop(now + 0.14);
+    }
+
+    playHurt() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.linearRampToValueAtTime(80, now + 0.32);
+        
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+        
+        osc.start(now);
+        osc.stop(now + 0.32);
+    }
+
+    playSurprise() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.setValueAtTime(380, now + 0.1);
+        osc.frequency.setValueAtTime(700, now + 0.2);
+        
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
+        
+        osc.start(now);
+        osc.stop(now + 0.38);
+    }
+
+    playVictory() {
+        if (!userConfig.sfx || !this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.12;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        });
+    }
+}
+
+const sounds = new SoundEngine();
+
+/* ==========================================================================
+   4. 4D VISUAL SHADING & SPRITE ENGINE (VOLUMETRIC / ISO DEPTH)
+   ========================================================================== */
+function drawMarioSprite4D(ctx, x, y, width, height, isFacingRight, animFrame, state = {}) {
+    ctx.save();
+    ctx.translate(x + width / 2, y + height / 2);
+    if (!isFacingRight) ctx.scale(-1, 1);
+
+    const outfitColor = state.outfit || userConfig.outfit || "#ff2a2a";
+    const hatStyle = state.hat || userConfig.hat || "mario";
+    const skinColor = "#ffdbac";
+    const overallColor = "#0055b8";
+
+    const isJumping = state.isJumping;
+    const isRunning = state.isRunning;
+    const legOffset = isRunning ? Math.sin(animFrame * 0.45) * 7 : 0;
+
+    // 4D Drop Shadow under player
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, 24, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4D Gradient Head with volumetric highlight
+    const headGrad = ctx.createRadialGradient(-3, -15, 2, 0, -12, 14);
+    headGrad.addColorStop(0, "#fff5ea");
+    headGrad.addColorStop(0.4, skinColor);
+    headGrad.addColorStop(1, "#d69970");
+
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(0, -12, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes with specular reflection
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.ellipse(4, -14, 2.2, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#00f0ff"; // Glowing cyan pupil highlight
+    ctx.beginPath();
+    ctx.arc(5, -15, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Nose
+    const noseGrad = ctx.createRadialGradient(6, -11, 1, 7, -10, 5);
+    noseGrad.addColorStop(0, "#ffe8d6");
+    noseGrad.addColorStop(1, "#c98558");
+    ctx.fillStyle = noseGrad;
+    ctx.beginPath();
+    ctx.arc(7, -10, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stylized Moustache
+    ctx.fillStyle = "#361d0d";
+    ctx.beginPath();
+    ctx.ellipse(6, -5, 7, 3.5, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4D Hat / Headwear with Volumetric Depth & Glow
+    ctx.fillStyle = hatStyle === "luigi" ? "#39ff14" : outfitColor;
+    if (hatStyle === "crown") {
+        ctx.fillStyle = "#ffd700";
+        ctx.beginPath();
+        ctx.moveTo(-9, -20);
+        ctx.lineTo(-12, -30);
+        ctx.lineTo(-5, -23);
+        ctx.lineTo(0, -32);
+        ctx.lineTo(5, -23);
+        ctx.lineTo(12, -30);
+        ctx.lineTo(9, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    } else if (hatStyle !== "hair") {
+        // Cap Visor & Dome 3D Shading
+        const capGrad = ctx.createRadialGradient(-4, -20, 2, 0, -16, 14);
+        capGrad.addColorStop(0, "#ffffff");
+        capGrad.addColorStop(0.3, hatStyle === "luigi" ? "#39ff14" : outfitColor);
+        capGrad.addColorStop(1, "#7a0000");
+
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.arc(0, -16, 13, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(7, -16, 12, 4.5, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Emblem Circle
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, -19, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = hatStyle === "luigi" ? "#126303" : "#ff2a2a";
+        ctx.font = "bold 8px Fredoka";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(hatStyle === "luigi" ? "L" : "M", 0, -18.5);
+    } else {
+        // Spiky Hair
+        ctx.fillStyle = "#4a2c11";
+        ctx.beginPath();
+        ctx.arc(-2, -18, 12, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 4D Torso / Shirt with Shading
+    const shirtGrad = ctx.createLinearGradient(-7, -2, 7, 10);
+    shirtGrad.addColorStop(0, outfitColor);
+    shirtGrad.addColorStop(1, "#520000");
+    ctx.fillStyle = shirtGrad;
+    ctx.fillRect(-8, -2, 16, 13);
+
+    // Overalls
+    const overallGrad = ctx.createLinearGradient(-6, 2, 6, 12);
+    overallGrad.addColorStop(0, "#0066ff");
+    overallGrad.addColorStop(1, "#002b66");
+    ctx.fillStyle = overallGrad;
+    ctx.fillRect(-7, 2, 14, 11);
+
+    // Glowing Yellow Buttons
+    ctx.fillStyle = "#ffd700";
+    ctx.shadowColor = "#ffd700";
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.arc(-3.5, 4, 1.8, 0, Math.PI * 2);
+    ctx.arc(3.5, 4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0; // Reset blur
+
+    // Arms & White 3D Gloves
+    ctx.fillStyle = outfitColor;
+    ctx.beginPath();
+    ctx.arc(-9, 3, 4, 0, Math.PI * 2);
+    ctx.arc(9, 3, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-10, 8, 3.5, 0, Math.PI * 2);
+    ctx.arc(10, 8, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Boots
+    ctx.fillStyle = "#522607";
+    if (isJumping) {
+        ctx.fillRect(-9, 13, 7, 8);
+        ctx.fillRect(2, 9, 7, 8);
+    } else {
+        ctx.fillRect(-8 + legOffset, 13, 7, 8);
+        ctx.fillRect(1 - legOffset, 13, 7, 8);
+    }
+
+    ctx.restore();
+}
+
+/* ==========================================================================
+   5. CANVAS ENGINE & LEVEL MECHANICS
+   ========================================================================== */
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const CANVAS_WIDTH = 960;
+const CANVAS_HEIGHT = 540;
+const TILE_SIZE = 40;
+
+let gameState = "MENU";
+let currentLevelIdx = 0;
+let animFrame = 0;
+let lastTime = performance.now();
+
+let player = {
+    x: 100,
+    y: 350,
+    vx: 0,
+    vy: 0,
+    width: 36,
+    height: 46,
+    speed: 4.8,
+    jumpPower: -11.8,
+    grounded: false,
+    facingRight: true,
+    lives: 3,
+    coins: 0,
+    score: 0,
+    invulnerableTimer: 0
+};
+
+let cameraX = 0;
+let levelTime = 300;
+let timerInterval = null;
+let currentSurprise = null;
+let gravityDirection = 1;
+
+const STAGES = [
+    {
+        id: 1,
+        title: "Grassland 4D Kingdom",
+        desc: "Lush volumetric hills & tutorial steps",
+        bg: "#0f172a",
+        time: 300,
+        length: 3200,
+        surpriseTriggerX: 900,
+        surpriseType: "fake_block",
+        map: generateLevelMap(1)
+    },
+    {
+        id: 2,
+        title: "Underground Neon Cavern",
+        desc: "Falling platforms & collapsible bridge",
+        bg: "#080c14",
+        time: 250,
+        length: 3600,
+        surpriseTriggerX: 1200,
+        surpriseType: "falling_rocks",
+        map: generateLevelMap(2)
+    },
+    {
+        id: 3,
+        title: "Sky Gravity Realm",
+        desc: "Anti-gravity shifts & flying Koopas",
+        bg: "#1e1035",
+        time: 220,
+        length: 4000,
+        surpriseTriggerX: 1400,
+        surpriseType: "gravity_reverse",
+        map: generateLevelMap(3)
+    },
+    {
+        id: 4,
+        title: "Lava Bowser Fortress 4D",
+        desc: "Rising lava wave & monster coin traps",
+        bg: "#1f0505",
+        time: 200,
+        length: 4500,
+        surpriseTriggerX: 1600,
+        surpriseType: "rising_lava",
+        map: generateLevelMap(4)
+    }
+];
+
+function generateLevelMap(stageNum) {
+    const map = [];
+    const width = 100;
+    const height = 14;
+
+    for (let r = 0; r < height; r++) {
+        map[r] = new Array(width).fill(' ');
+    }
+
+    for (let c = 0; c < width; c++) {
+        if (stageNum >= 2 && (c >= 25 && c <= 27 || c >= 55 && c <= 58)) continue;
+        if (stageNum >= 3 && (c >= 70 && c <= 73)) continue;
+        map[12][c] = 'G';
+        map[13][c] = 'D';
+    }
+
+    const pipeCols = [15, 32, 48, 68, 85];
+    pipeCols.forEach(col => {
+        map[11][col] = 'P';
+        map[10][col] = 'P';
+    });
+
+    for (let c = 8; c < width - 10; c += 6) {
+        const r = Math.random() > 0.5 ? 8 : 9;
+        map[r][c] = Math.random() > 0.4 ? '?' : 'B';
+        if (Math.random() > 0.5 && c + 1 < width) map[r][c + 1] = 'B';
+        if (Math.random() > 0.5 && c + 2 < width) map[r][c + 2] = 'C';
+    }
+
+    const enemyCount = stageNum * 6;
+    for (let e = 0; e < enemyCount; e++) {
+        const c = Math.floor(12 + Math.random() * (width - 25));
+        map[11][c] = Math.random() > 0.3 ? 'E_GOOMBA' : 'E_KOOPA';
+    }
+
+    map[8][22] = 'SURPRISE_BLOCK';
+
+    map[11][width - 5] = 'FLAG_BASE';
+    for (let r = 2; r <= 10; r++) map[r][width - 5] = 'FLAG_POLE';
+    map[2][width - 5] = 'FLAG_TOP';
+
+    return map;
+}
+
+let blocks = [];
+let coins = [];
+let enemies = [];
+let particles = [];
+let hazards = [];
+
+function initStage(idx) {
+    currentLevelIdx = idx;
+    const stage = STAGES[currentLevelIdx];
+    
+    player.x = 80;
+    player.y = 300;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    gravityDirection = 1;
+    currentSurprise = null;
+    cameraX = 0;
+
+    blocks = [];
+    coins = [];
+    enemies = [];
+    particles = [];
+    hazards = [];
+
+    const map = stage.map;
+    for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) {
+            const tile = map[r][c];
+            const tx = c * TILE_SIZE;
+            const ty = r * TILE_SIZE;
+
+            if (tile === 'G') blocks.push({ x: tx, y: ty, type: 'ground', solid: true });
+            else if (tile === 'D') blocks.push({ x: tx, y: ty, type: 'dirt', solid: true });
+            else if (tile === 'B') blocks.push({ x: tx, y: ty, type: 'brick', solid: true, destructible: true });
+            else if (tile === '?') blocks.push({ x: tx, y: ty, type: 'question', solid: true, hit: false });
+            else if (tile === 'SURPRISE_BLOCK') blocks.push({ x: tx, y: ty, type: 'surprise_question', solid: true, hit: false });
+            else if (tile === 'P') blocks.push({ x: tx, y: ty, type: 'pipe', solid: true });
+            else if (tile === 'C') coins.push({ x: tx + 12, y: ty + 10, collected: false, bobAnim: Math.random() * Math.PI });
+            else if (tile === 'FLAG_POLE' || tile === 'FLAG_TOP' || tile === 'FLAG_BASE') {
+                blocks.push({ x: tx, y: ty, type: 'flag', isFlag: true, solid: false });
+            } else if (tile === 'E_GOOMBA') {
+                enemies.push({ x: tx, y: ty, width: 34, height: 34, type: 'goomba', vx: -1.6, alive: true });
+            } else if (tile === 'E_KOOPA') {
+                enemies.push({ x: tx, y: ty, width: 34, height: 40, type: 'koopa', vx: -2.2, alive: true });
+            }
+        }
+    }
+
+    levelTime = stage.time;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if (gameState === "PLAYING") {
+            levelTime--;
+            document.getElementById("hud-time").innerText = levelTime;
+            if (levelTime <= 0) handlePlayerDeath();
+        }
+    }, 1000);
+
+    const tutOverlay = document.getElementById("tutorial-overlay");
+    if (currentLevelIdx === 0) {
+        tutOverlay.style.display = "block";
+        setTimeout(() => { tutOverlay.style.display = "none"; }, 7000);
+    } else {
+        tutOverlay.style.display = "none";
+    }
+}
+
+/* ==========================================================================
+   6. CONTROLS & INPUT
+   ========================================================================== */
+const keys = {};
+
+window.addEventListener("keydown", e => {
+    keys[e.code] = true;
+    sounds.init();
+    if (e.code === "KeyP" || e.code === "Escape") {
+        if (gameState === "PLAYING") pauseGame();
+        else if (gameState === "PAUSED") resumeGame();
+    }
+});
+
+window.addEventListener("keyup", e => {
+    keys[e.code] = false;
+});
+
+function setupTouchControls() {
+    const bindTouch = (id, keyName) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const start = (e) => { e.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); sounds.init(); };
+        const end = (e) => { e.preventDefault(); keys[keyName] = false; el.classList.remove('pressed'); };
+        el.addEventListener("touchstart", start);
+        el.addEventListener("touchend", end);
+        el.addEventListener("mousedown", start);
+        el.addEventListener("mouseup", end);
+    };
+
+    bindTouch("btn-left", "ArrowLeft");
+    bindTouch("btn-right", "ArrowRight");
+    bindTouch("btn-jump", "Space");
+    bindTouch("btn-run", "ShiftLeft");
+}
+
+/* ==========================================================================
+   7. PHYSICS & GAME UPDATES
+   ========================================================================== */
+function updateGame(dt) {
+    if (gameState !== "PLAYING") return;
+
+    const stage = STAGES[currentLevelIdx];
+    animFrame += 0.2;
+
+    if (player.invulnerableTimer > 0) player.invulnerableTimer--;
+
+    const moveLeft = keys["ArrowLeft"] || keys["KeyA"];
+    const moveRight = keys["ArrowRight"] || keys["KeyD"];
+    const jump = keys["Space"] || keys["ArrowUp"] || keys["KeyW"];
+    const dash = keys["ShiftLeft"] || keys["ShiftRight"];
+
+    const currentSpeed = (dash ? player.speed * 1.5 : player.speed);
+
+    if (moveLeft) {
+        player.vx = -currentSpeed;
+        player.facingRight = false;
+    } else if (moveRight) {
+        player.vx = currentSpeed;
+        player.facingRight = true;
+    } else {
+        player.vx *= 0.75;
+    }
+
+    if (jump && player.grounded) {
+        player.vy = player.jumpPower * gravityDirection;
+        player.grounded = false;
+        sounds.playJump();
+        createParticles(player.x + player.width/2, player.y + player.height, "rgba(255, 255, 255, 0.6)", 6);
+    }
+
+    player.vy += 0.52 * gravityDirection;
+    if (Math.abs(player.vy) > 13) player.vy = 13 * Math.sign(player.vy);
+
+    player.x += player.vx;
+    checkCollisionX();
+
+    player.y += player.vy;
+    checkCollisionY();
+
+    if (player.y > CANVAS_HEIGHT + 100 || player.y < -150) {
+        handlePlayerDeath();
+    }
+
+    cameraX = Math.max(0, player.x - CANVAS_WIDTH / 3);
+
+    if (!currentSurprise && player.x > stage.surpriseTriggerX) {
+        triggerSurpriseEvent(stage.surpriseType);
+    }
+
+    if (currentSurprise === "rising_lava") {
+        if (!hazards.lavaY) hazards.lavaY = CANVAS_HEIGHT - 20;
+        hazards.lavaY -= 0.45;
+        if (player.y + player.height > hazards.lavaY) {
+            handlePlayerDeath();
+        }
+    }
+
+    if (currentSurprise === "falling_rocks" && Math.random() < 0.05) {
+        hazards.push({
+            x: cameraX + Math.random() * CANVAS_WIDTH,
+            y: -30,
+            vy: 4.5 + Math.random() * 4,
+            size: 26
+        });
+    }
+
+    for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i];
+        if (h.vy) {
+            h.y += h.vy;
+            if (Math.abs(h.x - (player.x + player.width/2)) < 22 && Math.abs(h.y - (player.y + player.height/2)) < 26) {
+                handlePlayerHurt();
+            }
+            if (h.y > CANVAS_HEIGHT) hazards.splice(i, 1);
+        }
+    }
+
+    enemies.forEach(e => {
+        if (!e.alive) return;
+        e.x += e.vx;
+        
+        blocks.forEach(b => {
+            if (b.solid && e.x + e.width > b.x && e.x < b.x + TILE_SIZE && e.y + e.height > b.y && e.y < b.y + TILE_SIZE) {
+                e.vx = -e.vx;
+            }
+        });
+
+        if (player.x + player.width > e.x && player.x < e.x + e.width &&
+            player.y + player.height > e.y && player.y < e.y + e.height) {
+            
+            if (player.vy > 0 && player.y + player.height - player.vy <= e.y + 14) {
+                e.alive = false;
+                player.vy = -7.5;
+                player.score += 200;
+                sounds.playStomp();
+                createParticles(e.x + e.width / 2, e.y + e.height / 2, "#ffd700", 12);
+            } else {
+                handlePlayerHurt();
+            }
+        }
+    });
+
+    coins.forEach(c => {
+        if (!c.collected && Math.abs((player.x + player.width/2) - c.x) < 28 && Math.abs((player.y + player.height/2) - c.y) < 28) {
+            c.collected = true;
+            player.coins++;
+            player.score += 100;
+            sounds.playCoin();
+            createParticles(c.x, c.y, "#ffd700", 10);
+        }
+    });
+
+    document.getElementById("hud-coins").innerText = String(player.coins).padStart(2, '0');
+    document.getElementById("hud-score").innerText = String(player.score).padStart(6, '0');
+    document.getElementById("hud-lives").innerText = "x" + player.lives;
+}
+
+function checkCollisionX() {
+    blocks.forEach(b => {
+        if (!b.solid) return;
+        if (player.x + player.width > b.x && player.x < b.x + TILE_SIZE &&
+            player.y + player.height > b.y + 4 && player.y < b.y + TILE_SIZE - 4) {
+            if (player.vx > 0) player.x = b.x - player.width;
+            else if (player.vx < 0) player.x = b.x + TILE_SIZE;
+        }
+    });
+}
+
+function checkCollisionY() {
+    player.grounded = false;
+    blocks.forEach(b => {
+        if (b.isFlag && Math.abs(player.x - b.x) < 22) {
+            handleStageClear();
+            return;
+        }
+        if (!b.solid) return;
+        if (player.x + player.width > b.x + 4 && player.x < b.x + TILE_SIZE - 4 &&
+            player.y + player.height >= b.y && player.y <= b.y + TILE_SIZE) {
+            
+            if (player.vy > 0 && gravityDirection === 1) {
+                player.y = b.y - player.height;
+                player.vy = 0;
+                player.grounded = true;
+            } else if (player.vy < 0 && gravityDirection === 1) {
+                player.y = b.y + TILE_SIZE;
+                player.vy = 0;
+                handleBlockHit(b);
+            }
+        }
+    });
+}
+
+function handleBlockHit(b) {
+    if (b.type === 'question' && !b.hit) {
+        b.hit = true;
+        player.coins++;
+        player.score += 100;
+        sounds.playCoin();
+        createParticles(b.x + TILE_SIZE/2, b.y, "#ffd700", 10);
+    } else if (b.type === 'surprise_question') {
+        b.hit = true;
+        triggerSurpriseEvent("fake_block");
+    } else if (b.type === 'brick') {
+        b.solid = false;
+        b.type = 'broken';
+        sounds.playStomp();
+        createParticles(b.x + TILE_SIZE/2, b.y + TILE_SIZE/2, "#ff2a2a", 14);
+    }
+}
+
+function triggerSurpriseEvent(type) {
+    currentSurprise = type;
+    sounds.playSurprise();
+    
+    const banner = document.getElementById("surprise-alert");
+    const lang = userConfig.language || 'en';
+    const dict = I18N[lang] || I18N.en;
+
+    if (type === "fake_block") {
+        banner.innerText = dict.surprise_fake;
+        enemies.push({ x: player.x + 90, y: player.y - 140, width: 34, height: 34, type: 'goomba', vx: -2.8, alive: true });
+    } else if (type === "falling_rocks") {
+        banner.innerText = dict.surprise_rock;
+    } else if (type === "gravity_reverse") {
+        banner.innerText = dict.surprise_gravity;
+        gravityDirection = -1;
+        setTimeout(() => { gravityDirection = 1; }, 8500);
+    } else if (type === "rising_lava") {
+        banner.innerText = dict.surprise_lava;
+    }
+
+    banner.classList.add("show");
+    setTimeout(() => { banner.classList.remove("show"); }, 3600);
+}
+
+function handlePlayerHurt() {
+    if (player.invulnerableTimer > 0) return;
+    player.lives--;
+    sounds.playHurt();
+    player.invulnerableTimer = 65;
+    
+    if (player.lives <= 0) {
+        handlePlayerDeath();
+    }
+}
+
+function handlePlayerDeath() {
+    gameState = "RESULT";
+    clearInterval(timerInterval);
+    document.getElementById("hud-container").style.display = "none";
+    document.getElementById("result-overlay").classList.remove("hidden");
+    
+    const dict = I18N[userConfig.language || 'en'] || I18N.en;
+    document.getElementById("result-title").innerText = dict.game_over;
+    document.getElementById("result-title").style.color = "#ff2a2a";
+    document.getElementById("result-message").innerText = "Fallen in combat!";
+    document.getElementById("res-score").innerText = String(player.score).padStart(6, '0');
+    document.getElementById("res-coins").innerText = player.coins;
+}
+
+function handleStageClear() {
+    gameState = "RESULT";
+    clearInterval(timerInterval);
+    sounds.playVictory();
+    
+    if (currentLevelIdx + 1 > userConfig.unlockedLevel) {
+        userConfig.unlockedLevel = Math.min(STAGES.length - 1, currentLevelIdx + 1);
+        saveUserConfig();
+    }
+
+    document.getElementById("hud-container").style.display = "none";
+    document.getElementById("result-overlay").classList.remove("hidden");
+    
+    const dict = I18N[userConfig.language || 'en'] || I18N.en;
+    document.getElementById("result-title").innerText = dict.victory;
+    document.getElementById("result-title").style.color = "#39ff14";
+    document.getElementById("result-message").innerText = `VICTORY! You cleared ${STAGES[currentLevelIdx].title}!`;
+    document.getElementById("res-score").innerText = String(player.score).padStart(6, '0');
+    document.getElementById("res-coins").innerText = player.coins;
+}
+
+function createParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: x,
+            y: y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            life: 30,
+            color: color,
+            size: 3 + Math.random() * 3
+        });
+    }
+}
+
+/* ==========================================================================
+   8. 4D GRAPHICS RENDERING SYSTEM (ISOMETRIC DEPTH & GLOW EFFECTS)
+   ========================================================================== */
+function render() {
+    const stage = STAGES[currentLevelIdx];
+    
+    // Dynamic Volumetric Background Sky
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    bgGrad.addColorStop(0, stage.bg);
+    bgGrad.addColorStop(1, "#030712");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    ctx.save();
+    ctx.translate(-cameraX, 0);
+
+    // Parallax Layer 1: Volumetric Clouds with 4D Shadows
+    ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+    for (let c = 0; c < 12; c++) {
+        const cx = c * 400 + 80;
+        ctx.beginPath();
+        ctx.arc(cx, 75, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 30, 65, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 60, 75, 28, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Parallax Layer 2: Glowing Distant Mountains
+    ctx.fillStyle = "rgba(0, 240, 255, 0.08)";
+    for (let m = 0; m < 8; m++) {
+        const mx = m * 600;
+        ctx.beginPath();
+        ctx.moveTo(mx, 400);
+        ctx.lineTo(mx + 200, 180);
+        ctx.lineTo(mx + 400, 400);
+        ctx.fill();
+    }
+
+    // Render Blocks with 3D Isometric Depth & Bevels
+    blocks.forEach(b => {
+        if (b.x + TILE_SIZE < cameraX || b.x > cameraX + CANVAS_WIDTH) return;
+        
+        if (b.type === 'ground') {
+            // Top Grass
+            const gGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + 10);
+            gGrad.addColorStop(0, "#39ff14");
+            gGrad.addColorStop(1, "#22b807");
+            ctx.fillStyle = gGrad;
+            ctx.fillRect(b.x, b.y, TILE_SIZE, 10);
+            
+            // 3D Isometric Side Depth
+            ctx.fillStyle = "#126303";
+            ctx.fillRect(b.x + TILE_SIZE - 4, b.y, 4, 10);
+
+            // Dirt Body
+            const dGrad = ctx.createLinearGradient(b.x, b.y + 10, b.x, b.y + TILE_SIZE);
+            dGrad.addColorStop(0, "#8b4513");
+            dGrad.addColorStop(1, "#4a240a");
+            ctx.fillStyle = dGrad;
+            ctx.fillRect(b.x, b.y + 10, TILE_SIZE, TILE_SIZE - 10);
+
+            ctx.fillStyle = "#2d1606";
+            ctx.fillRect(b.x + TILE_SIZE - 4, b.y + 10, 4, TILE_SIZE - 10);
+
+        } else if (b.type === 'dirt') {
+            ctx.fillStyle = "#592b0c";
+            ctx.fillRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+        } else if (b.type === 'brick') {
+            const bGrad = ctx.createLinearGradient(b.x, b.y, b.x + TILE_SIZE, b.y + TILE_SIZE);
+            bGrad.addColorStop(0, "#ff4d4d");
+            bGrad.addColorStop(1, "#990000");
+            ctx.fillStyle = bGrad;
+            ctx.fillRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = "#590000";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+            // 3D Highlight top
+            ctx.fillStyle = "rgba(255,255,255,0.3)";
+            ctx.fillRect(b.x, b.y, TILE_SIZE, 3);
+        } else if (b.type === 'question' || b.type === 'surprise_question') {
+            const qGrad = ctx.createLinearGradient(b.x, b.y, b.x + TILE_SIZE, b.y + TILE_SIZE);
+            qGrad.addColorStop(0, b.hit ? "#735c00" : "#ffd700");
+            qGrad.addColorStop(1, b.hit ? "#382d00" : "#b39700");
+            ctx.fillStyle = qGrad;
+            ctx.fillRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+
+            if (!b.hit) {
+                ctx.shadowColor = "#ffd700";
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = "#2a1500";
+                ctx.font = "bold 22px Fredoka";
+                ctx.textAlign = "center";
+                ctx.fillText("?", b.x + 20, b.y + 28);
+                ctx.shadowBlur = 0;
+            }
+        } else if (b.type === 'pipe') {
+            const pGrad = ctx.createLinearGradient(b.x, b.y, b.x + TILE_SIZE, b.y);
+            pGrad.addColorStop(0, "#39ff14");
+            pGrad.addColorStop(0.5, "#80ff66");
+            pGrad.addColorStop(1, "#126303");
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = "#083301";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(b.x, b.y, TILE_SIZE, TILE_SIZE);
+        } else if (b.isFlag) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(b.x + 18, b.y, 4, TILE_SIZE);
+            ctx.fillStyle = "#ff2a2a";
+            ctx.shadowColor = "#ff2a2a";
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.moveTo(b.x + 22, b.y);
+            ctx.lineTo(b.x + 58, b.y + 15);
+            ctx.lineTo(b.x + 22, b.y + 30);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+    });
+
+    // Render 4D Glowing Coins
+    coins.forEach(c => {
+        if (c.collected) return;
+        const bounceY = Math.sin(animFrame * 0.55 + c.bobAnim) * 5;
+        
+        ctx.shadowColor = "#ffd700";
+        ctx.shadowBlur = 12;
+
+        const coinGrad = ctx.createRadialGradient(c.x - 2, c.y + bounceY - 3, 1, c.x, c.y + bounceY, 10);
+        coinGrad.addColorStop(0, "#ffffff");
+        coinGrad.addColorStop(0.5, "#ffd700");
+        coinGrad.addColorStop(1, "#b38f00");
+
+        ctx.fillStyle = coinGrad;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + bounceY, 9, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    });
+
+    // Render Enemies
+    enemies.forEach(e => {
+        if (!e.alive) return;
+        if (e.type === 'goomba') {
+            ctx.fillStyle = "#8b4513";
+            ctx.beginPath();
+            ctx.arc(e.x + 17, e.y + 16, 17, Math.PI, 0);
+            ctx.lineTo(e.x + 31, e.y + 31);
+            ctx.lineTo(e.x + 3, e.y + 31);
+            ctx.closePath();
+            ctx.fill();
+
+            // Angry Eyes
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(e.x + 7, e.y + 12, 6, 9);
+            ctx.fillRect(e.x + 21, e.y + 12, 6, 9);
+            ctx.fillStyle = "#ff2a2a";
+            ctx.fillRect(e.x + 9, e.y + 14, 3, 5);
+            ctx.fillRect(e.x + 22, e.y + 14, 3, 5);
+        } else if (e.type === 'koopa') {
+            ctx.fillStyle = "#39ff14";
+            ctx.beginPath();
+            ctx.ellipse(e.x + 17, e.y + 24, 15, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffd700";
+            ctx.beginPath();
+            ctx.arc(e.x + 21, e.y + 10, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+
+    // Render 4D Hazards (Lava Glow & Meteor Rocks)
+    if (hazards.lavaY) {
+        const lavaGrad = ctx.createLinearGradient(0, hazards.lavaY, 0, CANVAS_HEIGHT);
+        lavaGrad.addColorStop(0, "#ff2a2a");
+        lavaGrad.addColorStop(0.5, "#ff8000");
+        lavaGrad.addColorStop(1, "#800000");
+        ctx.fillStyle = lavaGrad;
+        ctx.fillRect(cameraX, hazards.lavaY, CANVAS_WIDTH, CANVAS_HEIGHT);
+    }
+    hazards.forEach(h => {
+        if (h.vy) {
+            ctx.shadowColor = "#ff2a2a";
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = "#475569";
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, h.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+    });
+
+    // Render Player with 4D Shaders
+    if (player.invulnerableTimer % 4 < 2) {
+        drawMarioSprite4D(ctx, player.x, player.y, player.width, player.height, player.facingRight, animFrame, {
+            isJumping: !player.grounded,
+            isRunning: Math.abs(player.vx) > 0.5
+        });
+    }
+
+    // Render Particles
+    particles.forEach((p, idx) => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size || 4, p.size || 4);
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        if (p.life <= 0) particles.splice(idx, 1);
+    });
+
+    ctx.restore();
+}
+
+function mainLoop(now) {
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+
+    updateGame(dt);
+    render();
+
+    requestAnimationFrame(mainLoop);
+}
+
+/* ==========================================================================
+   9. UI SETUP & EVENT LISTENERS
+   ========================================================================== */
+function setupUI() {
+    const showScreen = (overlayId) => {
+        document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+        if (overlayId) document.getElementById(overlayId).classList.remove('hidden');
+    };
+
+    document.getElementById("btn-play-main").onclick = () => {
+        showScreen(null);
+        document.getElementById("hud-container").style.display = "flex";
+        player.lives = 3;
+        player.score = 0;
+        player.coins = 0;
+        gameState = "PLAYING";
+        initStage(0);
+    };
+
+    document.getElementById("btn-levels-main").onclick = () => {
+        renderLevelGrid();
+        showScreen("levels-overlay");
+    };
+
+    document.getElementById("btn-profile-main").onclick = () => {
+        showScreen("profile-overlay");
+        renderCharPreview();
+    };
+
+    document.getElementById("btn-settings-main").onclick = () => {
+        showScreen("settings-overlay");
+    };
+
+    document.getElementById("btn-back-levels").onclick = () => showScreen("menu-overlay");
+    document.getElementById("btn-back-settings").onclick = () => showScreen(gameState === "PAUSED" ? "pause-overlay" : "menu-overlay");
+    document.getElementById("btn-settings-pause").onclick = () => showScreen("settings-overlay");
+
+    document.getElementById("pause-btn").onclick = pauseGame;
+    document.getElementById("btn-resume").onclick = resumeGame;
+    document.getElementById("btn-restart").onclick = () => {
+        showScreen(null);
+        document.getElementById("hud-container").style.display = "flex";
+        gameState = "PLAYING";
+        initStage(currentLevelIdx);
+    };
+    document.getElementById("btn-quit-main").onclick = () => {
+        gameState = "MENU";
+        showScreen("menu-overlay");
+    };
+
+    document.getElementById("btn-retry-one-touch").onclick = () => {
+        showScreen(null);
+        document.getElementById("hud-container").style.display = "flex";
+        player.lives = 3;
+        gameState = "PLAYING";
+        initStage(currentLevelIdx);
+    };
+    document.getElementById("btn-result-menu").onclick = () => {
+        gameState = "MENU";
+        showScreen("menu-overlay");
+    };
+
+    document.getElementById("input-player-name").value = userConfig.name;
+    document.getElementById("select-gender").value = userConfig.gender;
+
+    document.getElementById("input-player-name").oninput = (e) => {
+        userConfig.name = e.target.value;
+    };
+
+    document.getElementById("select-gender").onchange = (e) => {
+        userConfig.gender = e.target.value;
+    };
+
+    document.querySelectorAll("#opt-hats .opt-btn").forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll("#opt-hats .opt-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            userConfig.hat = btn.getAttribute("data-value");
+            renderCharPreview();
+        };
+        if (btn.getAttribute("data-value") === userConfig.hat) btn.classList.add("active");
+    });
+
+    document.querySelectorAll("#opt-outfits .opt-btn").forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll("#opt-outfits .opt-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            userConfig.outfit = btn.getAttribute("data-value");
+            renderCharPreview();
+        };
+        if (btn.getAttribute("data-value") === userConfig.outfit) btn.classList.add("active");
+    });
+
+    document.getElementById("btn-save-profile").onclick = () => {
+        saveUserConfig();
+        showScreen("menu-overlay");
+    };
+
+    document.getElementById("select-language").onchange = (e) => {
+        userConfig.language = e.target.value;
+        saveUserConfig();
+        updateI18N();
+    };
+
+    document.getElementById("chk-bgm").onchange = (e) => { userConfig.bgm = e.target.checked; saveUserConfig(); };
+    document.getElementById("chk-sfx").onchange = (e) => { userConfig.sfx = e.target.checked; saveUserConfig(); };
+}
+
+function pauseGame() {
+    if (gameState !== "PLAYING") return;
+    gameState = "PAUSED";
+    document.getElementById("pause-overlay").classList.remove("hidden");
+}
+
+function resumeGame() {
+    if (gameState !== "PAUSED") return;
+    gameState = "PLAYING";
+    document.getElementById("pause-overlay").classList.add("hidden");
+}
+
+function renderLevelGrid() {
+    const grid = document.getElementById("level-grid-container");
+    grid.innerHTML = "";
+
+    STAGES.forEach((stg, idx) => {
+        const isUnlocked = idx <= userConfig.unlockedLevel;
+        const card = document.createElement("div");
+        card.className = `level-card ${isUnlocked ? '' : 'locked'}`;
+        card.innerHTML = `
+            <div class="lvl-num">STAGE 0${stg.id}</div>
+            <div class="lvl-title">${stg.title}</div>
+            <div class="lvl-desc">${stg.desc}</div>
+        `;
+        if (isUnlocked) {
+            card.onclick = () => {
+                document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+                document.getElementById("hud-container").style.display = "flex";
+                player.lives = 3;
+                gameState = "PLAYING";
+                initStage(idx);
+            };
+        }
+        grid.appendChild(card);
+    });
+}
+
+function renderCharPreview() {
+    const pCanvas = document.getElementById("charPreviewCanvas");
+    const pCtx = pCanvas.getContext("2d");
+    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    
+    drawMarioSprite4D(pCtx, 52, 45, 36, 46, true, 0, {
+        hat: userConfig.hat,
+        outfit: userConfig.outfit,
+        isJumping: false,
+        isRunning: false
+    });
+}
+
+window.addEventListener("load", () => {
+    setupUI();
+    setupTouchControls();
+    updateI18N();
+    requestAnimationFrame(mainLoop);
+});
+</script>
+</body>
+</html>
